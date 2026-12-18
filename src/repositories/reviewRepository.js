@@ -6,10 +6,17 @@ const Review = require("../models/review");
 const create = async (data) => Review.create(data);
 const findByBooking = async (bookingId) => Review.findOne({ bookingId });
 
-// TODO P3.1 · findPageByTour(tourId, { sortField, sortOrder, skip, limit }): filtra por tour → ordena → salta → limita,
-//     sin __v ni userId. Si se ordena por rating, desempate con _id (orden estable entre páginas)
-// TODO P3.2 · countByTour(tourId): cuenta con el MISMO filtro (para calcular las páginas)
-const findPageByTour = async (tourId, options) => [];
-const countByTour = async (tourId) => 0;
+// MISMO filtro para la página y para el total: solo las reseñas de ese tour
+const byTour = (tourId) => ({ tour: tourId });
+
+// P3.1 · filtra → ordena → salta → limita; proyección sin datos internos.
+// Al ordenar por rating se desempata con _id para que las páginas no se repitan ni se omitan.
+const findPageByTour = async (tourId, { sortField, sortOrder, skip, limit }) => {
+  const sort = sortField === "rating" ? { rating: sortOrder, _id: 1 } : { [sortField]: sortOrder };
+  return Review.find(byTour(tourId)).sort(sort).select("-__v -userId").skip(skip).limit(limit);
+};
+
+// P3.2 · el total usa exactamente el mismo filtro que la página
+const countByTour = async (tourId) => Review.countDocuments(byTour(tourId));
 
 module.exports = { create, findByBooking, findPageByTour, countByTour };
